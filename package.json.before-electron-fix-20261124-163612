@@ -1,0 +1,82 @@
+{
+    "name":  "sgv-restaurant-pos",
+    "version":  "1.0.0",
+    "description":  "",
+    "main":  "main.js",
+    "scripts":  {
+                    "test":  "echo \"Error: no test specified\" \u0026\u0026 exit 1",
+                    "start":  "electron .",
+                    "build":  "vite build",
+                    "dist":  "npm run build \u0026\u0026 electron-builder --win nsis --x64",
+                    "pack":  "npm run build \u0026\u0026 electron-builder --dir --win --x64"
+                },
+    "keywords":  [
+
+                 ],
+    "author":  "",
+    "license":  "ISC",
+    "type":  "commonjs",
+    "dependencies":  {
+                         "electron":  "^45.4.1",
+                         "react":  "^19.3.1",
+                         "react-dom":  "^19.3.1",
+                         "sql.js":  "^1.17.0"
+                     },
+    "devDependencies":  {
+                            "@vitejs/plugin-react":  "^6.3.0",
+                            "electron-builder":  "^26.18.1",
+                            "typescript":  "^7.0.2",
+                            "vite":  "^8.3.8"
+                        },
+    "productName":  "SGV Restaurant POS",
+    "build":  {
+                  "appId":  "in.sgv.restaurantpos",
+                  "productName":  "SGV Restaurant POS",
+                  "asar":  true,
+                  "directories":  {
+                                      "output":  "release"
+                                  },
+                  "files":  [
+                                "main.js",
+                                "preload.js",
+                                "database.js",
+                                "dist/renderer/**/*",
+                                "security/license.js",
+                                "security/activation-manager.js",
+                                "security/database-crypto.js",
+                                "security/database-key.js",
+                                "security/license-public.pem",
+                                "!**/*.sqlite",
+                                "!**/*.db",
+                                "!**/*.tmp",
+                                "!**/*private*",
+                                "!**/*secret*",
+                                "!**/license-manager/**",
+                                "!**/issued-licenses/**",
+                                "!**/*before-*",
+                                "!**/*.before-*"
+                            ],
+                  "win":  {
+                              "target":  [
+                                             {
+                                                 "target":  "nsis",
+                                                 "arch":  [
+                                                              "x64"
+                                                          ]
+                                             }
+                                         ],
+                              "artifactName":  "SGV-Restaurant-POS-Setup-."
+                          },
+                  "nsis":  {
+                               "oneClick":  false,
+                               "perMachine":  false,
+                               "allowToChangeInstallationDirectory":  true,
+                               "createDesktopShortcut":  "always",
+                               "createStartMenuShortcut":  true,
+                               "shortcutName":  "SGV Restaurant POS",
+                               "uninstallDisplayName":  "SGV Restaurant POS",
+                               "runAfterFinish":  true,
+                               "deleteAppDataOnUninstall":  false
+                           }
+              }
+}

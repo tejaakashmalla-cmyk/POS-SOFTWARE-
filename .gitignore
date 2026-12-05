@@ -1,0 +1,28 @@
+node_modules/
+release/
+dist/
+build/
+out/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+Thumbs.db
+
+# Local databases and backups
+*.db
+*.sqlite
+*.sqlite3
+*.db-journal
+
+# Encryption keys and certificates
+*.key
+*.pem
+sgv-pos.key
+
+# Local application data
+userdata/
+user-data/
+
+!security/license-public.pem

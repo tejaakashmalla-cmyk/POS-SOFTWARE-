@@ -1,0 +1,154 @@
+﻿const { app, BrowserWindow, ipcMain, dialog } = require("electron");
+const path = require("path");
+const database = require("./database");
+
+let mainWindow = null;
+
+function createWindow() {
+  mainWindow = new BrowserWindow({
+    width: 1400,
+    height: 900,
+    minWidth: 1100,
+    minHeight: 700,
+    title: "SGV Restaurant POS",
+    backgroundColor: "#0f172a",
+    webPreferences: {
+      preload: path.join(__dirname, "preload.js"),
+      contextIsolation: true,
+      nodeIntegration: false
+    }
+  });
+
+  mainWindow.loadFile(
+    path.join(__dirname, "dist", "renderer", "index.html")
+  );
+
+  mainWindow.on("closed", () => {
+    mainWindow = null;
+  });
+}
+
+function verifyRenderer(event) {
+  if (
+    !mainWindow ||
+    mainWindow.isDestroyed() ||
+    event.sender !== mainWindow.webContents
+  ) {
+    throw new Error("Unauthorized or unavailable POS window.");
+  }
+}
+
+ipcMain.handle("sgv:print-bill", async (event) => {
+  verifyRenderer(event);
+
+  const printWindow = mainWindow;
+
+  return new Promise((resolve) => {
+    printWindow.webContents.print(
+      {
+        silent: true,
+        printBackground: true
+      },
+      (success, failureReason) => {
+        resolve({
+          success,
+          error: success ? null : failureReason || "Printing failed."
+        });
+      }
+    );
+  });
+});
+
+ipcMain.handle("sgv:db:get-next-order-number", (event) => {
+  verifyRenderer(event);
+  return database.getNextOrderNumber();
+});
+
+ipcMain.handle("sgv:db:save-pending-order", (event, order) => {
+  verifyRenderer(event);
+  return database.savePendingOrder(order);
+});
+
+ipcMain.handle("sgv:db:complete-order", (event, orderNumber) => {
+  verifyRenderer(event);
+  return database.completeOrder(orderNumber);
+});
+
+ipcMain.handle("sgv:db:get-recent-orders", (event, limit) => {
+  verifyRenderer(event);
+  return database.getRecentOrders(limit);
+});
+
+ipcMain.handle("sgv:db:get-order-details", (event, orderNumber) => {
+  verifyRenderer(event);
+  return database.getOrderDetails(orderNumber);
+});
+
+ipcMain.handle("sgv:db:get-daily-report", (event, fromDate, toDate) => {
+  verifyRenderer(event);
+  return database.getDailyReport(fromDate, toDate);
+});
+
+ipcMain.handle("sgv:db:initialize-menu", (event, items) => {
+  verifyRenderer(event);
+  return database.initializeMenu(items);
+});
+
+ipcMain.handle("sgv:db:get-menu-items", (event, includeInactive) => {
+  verifyRenderer(event);
+  return database.getMenuItems(includeInactive === true);
+});
+
+ipcMain.handle("sgv:db:get-menu-categories", (event) => {
+  verifyRenderer(event);
+  return database.getMenuCategories();
+});
+
+ipcMain.handle("sgv:db:save-menu-item", (event, item) => {
+  verifyRenderer(event);
+  return database.saveMenuItem(item);
+});
+
+ipcMain.handle("sgv:db:set-menu-availability", (event, id, available) => {
+  verifyRenderer(event);
+  return database.setMenuAvailability(id, available);
+});
+
+ipcMain.handle("sgv:db:set-menu-active", (event, id, active) => {
+  verifyRenderer(event);
+  return database.setMenuActive(id, active);
+});
+app.whenReady().then(async () => {
+  try {
+    const databasePath = await database.initializeDatabase(
+      app.getPath("userData")
+    );
+
+    console.log("SGV database ready:", databasePath);
+
+    createWindow();
+
+    app.on("activate", () => {
+      if (BrowserWindow.getAllWindows().length === 0) {
+        createWindow();
+      }
+    });
+  } catch (error) {
+    console.error("Database initialization failed:", error);
+
+    dialog.showErrorBox(
+      "SGV POS Database Error",
+      "The local restaurant database could not be initialized.\n\n" +
+        (error instanceof Error ? error.message : String(error))
+    );
+
+    app.quit();
+  }
+});
+
+app.on("window-all-closed", () => {
+  if (process.platform !== "darwin") {
+    app.quit();
+  }
+});
+
